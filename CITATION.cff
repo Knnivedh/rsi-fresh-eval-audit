@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software or methodology, please cite it as below."
+title: "How Much of Recursive Self-Improvement Survives Fresh Evaluation?"
+version: "4.0.0"
+date-released: "2026-12-28"
+license: MIT
+authors:
+  - given-names: KNNivedh
+    family-names: Bhat
+    affiliation: "Indian Institute of Information Technology Dharwad (IIIT Dharwad)"
+    orcid: "https://orcid.org/0009-0008-5766-8526"
+    email: "nivedh.26mtrda06@iiitdwd.ac.in"
+keywords:
+  - recursive self-improvement
+  - benchmark evaluation
+  - adaptive data analysis
+  - statistical auditing
+  - agent harnesses
+  - shortcut detection

@@ -5,7 +5,7 @@
 **Affiliation:** Indian Institute of Information Technology Dharwad (IIIT Dharwad), Karnataka, India  
 **Email:** `nivedh.26mtrda06@iiitdwd.ac.in` | **ORCID:** `0009-0008-5766-8526`  
 **Version:** v4 (December 28, 2026 — supersedes v1–v3; see Section 7.6 for complete changelog)  
-**Code, Simulations & Harness:** `/home/antigravity/rsi_audit_v3/` (`harness/audit_harness.py`, `harness/stats_and_plots.py`, `harness/adapters.py`, `harness/run_simulations.py`, `paper/sim_results.json`; 11/11 passing unit tests)  
+**Code, Simulations & Harness (GitHub):** https://github.com/Knnivedh/rsi-fresh-eval-audit (branch `main`, initial codebase commit `3103b2d`; MIT code / CC BY 4.0 paper & data; `11/11` passing unit tests)  
 **Preregistration Reference:** OSF `7mxz4` (dated protocol deviation log required prior to live execution; see Section 6.5)  
 
 > **Empirical Scope Disclosure:** This v4 manuscript provides three verified pillars: (i) a **Structured Evidence Synthesis** restricted exclusively to verified primary, peer-reviewed, preprint, and institutional records through December 28, 2026; (ii) a **Controlled Statistical Simulation Study** executed via seeded, reproducible Monte Carlo experiments (`master_seed = 20261228`, up to 10,000 trials per cell, outputs archived in `paper/sim_results.json`); and (iii) an **Executable Frozen-Checkpoint Audit Harness** verified by 11/11 passing automated tests and a clearly watermarked synthetic smoke-test fixture. **It reports no new empirical benchmark outcomes on real LLM checkpoints.** Executing Stage 1–4 audits on live open-artifact lineages (`RRSI`, `AFlow`, `Gödel Agent`) with human dual-annotation requires external API/GPU and annotator budgets and remains the explicit next execution phase.
@@ -452,7 +452,7 @@ Rather than applying a bare point-estimate cutoff ($\mathrm{SGF} < 0.50$), v4 en
 
 ### 6.5 Executable Harness Architecture, CLI API, and Automated Verification
 
-The Python harness in `/home/antigravity/rsi_audit_v3/harness/` requires only standard scientific dependencies (`numpy`, `scipy`, `matplotlib`, `pytest`) and implements the full four-stage pipeline:
+The complete Python harness, Monte Carlo simulation suite, verified bibliography, figure generators, and manuscript build pipeline are publicly released at https://github.com/Knnivedh/rsi-fresh-eval-audit (MIT license for code; CC BY 4.0 for manuscript, figures, and structured bibliography; dependencies listed in `requirements.txt`). The harness implements the full four-stage pipeline:
 
 - **`manifest` (Lock):** Computes SHA-256 digests of all frozen checkpoints/logs, records `repo_commit`, search parameters $(n_{\mathrm{ev}}, T, K)$, and sets `effective_post_cutoff_iso = max(backbone_cutoff, system_release_date)`. Subsequent stages halt on any `HASH_MISMATCH` or `MISSING_FILE`.
 - **`fresh_seeds` (Stage 1):** Computes $\Delta_{\mathrm{rep}}$, $\Delta_{\mathrm{ev}}^{\mathrm{fresh}}$, $\Delta_{\mathrm{sel}}$ with paired BCa CI, within-task seed SD $\hat{\sigma}_{\mathrm{seed}}$, descriptive $\Psi_t$, and cross-task seed residual correlation $\hat{\rho}_{\mathrm{task}}$ (raising `GLOBAL_RNG_WARNING` if $\hat{\rho}_{\mathrm{task}} > 0.05$). Optionally executes `rademacher_multiplier_bootstrap()` and `darzi_demir_cross_fit()` when candidate matrices are logged.
@@ -460,26 +460,34 @@ The Python harness in `/home/antigravity/rsi_audit_v3/harness/` requires only st
 - **`validity_audit` (Stage 3):** Runs deterministic AST and regex detectors (explicitly *not* LLM-as-judge) for `T1` shortcuts, `T2` leakage, and `T4` unsafe/poisoned instructions (complete rule table in Appendix C). Exports a shuffled blinded CSV packet (`newly passing` tasks plus a `20%` stratified sample of `retained passing` tasks) separated from `SECRET_blinding_key.json`.
 - **`score_annotations` & `compute_match` (Stage 4):** Merges adjudicated labels via `adapters.merge_blinded_annotations_into_log()`, computes Cohen's $\kappa$ and exact Wilson 95% CIs on $p_{\mathrm{inv}}$, enforces the $\pm 5\%$ token-ratio match, checks boundary flags and `ASYMMETRIC_SIGNAL_WARNING`, executes paired BCa, exact McNemar, permutation, Fieller (1954), and $2\times 2$ Shapley calculations, and renders the waterfall report.
 
-**Table 11 — Executable Harness CLI Commands, Module API, and `pytest` Verification Summary (`11/11` Passing)**
+**Table 11 — Public Repository Map (`Knnivedh/rsi-fresh-eval-audit`), Module API, and `pytest` Verification Summary (`11/11` Passing)**
 
-| Module / Test | Primary Entrypoints / Assertions Verified | Runtime / Status |
+| Repository File (GitHub Link) | Primary Entrypoints / Artifact Contents | Runtime / Status |
 |---|---|---|
-| `audit_harness.py` | CLI subcommands: `manifest`, `audit`, `demo` (`outputs/demo/`); Stage 1–4 functions; AST/regex `scan_trajectory_static()`; `score_blinded_annotations()` | Implemented & verified |
-| `stats_and_plots.py` | `paired_bca_ci()`, `exact_mcnemar_test()`, `paired_permutation_test()`, `holm_bonferroni()`, `fieller_sgf_ci()`, `mde_table()`, `shapley_2x2_decomposition()`, `rademacher_multiplier_bootstrap()`, `darzi_demir_cross_fit()`, `wilson_ci()`, `conditional_phi_fp()`, `descriptive_first_diff_newey_west()` | Implemented & verified |
-| `adapters.py` | JSONL mappers: `adapt_rrsi_jsonl()`, `adapt_aflow_jsonl()`, `adapt_godel_agent_jsonl()`, `merge_blinded_annotations_into_log()` | Implemented & verified |
-| `tests/test_harness.py` (11 tests) | `test_paired_bca_ci_and_degenerate`; `test_mcnemar_and_permutation_and_holm`; `test_fieller_bounded_unbounded_and_edge_cases`; `test_mde_table_matches_exact_values`; `test_shapley_2x2_exact_additivity_and_interaction` (`residual < 1e-12`); `test_rademacher_and_darzi_demir_cross_fit`; `test_wilson_ci_and_phi_fp_guards` (`τ < 0` raises `ValueError`); `test_static_detectors_t1_t2_t4`; `test_manifest_tamper_and_cutoff_enforcement`; `test_full_demo_pipeline_and_telescoping` (`residual < 1e-12`); `test_descriptive_newey_west_runs` | **`11/11 passed`** (`2.65 s` CPU) |
+| [`harness/audit_harness.py`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/harness/audit_harness.py) | CLI subcommands: `manifest`, `audit`, `demo` (`outputs/demo/`); Stage 1–4 functions; AST/regex `scan_trajectory_static()` (lines 336–382); `score_blinded_annotations()` | Implemented & verified |
+| [`harness/stats_and_plots.py`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/harness/stats_and_plots.py) | `paired_bca_ci()`, `exact_mcnemar_test()`, `paired_permutation_test()`, `holm_bonferroni()`, `fieller_sgf_ci()`, `mde_table()`, `shapley_2x2_decomposition()`, `rademacher_multiplier_bootstrap()`, `darzi_demir_cross_fit()`, `wilson_ci()`, `conditional_phi_fp()`, `descriptive_first_diff_newey_west()` | Implemented & verified |
+| [`harness/adapters.py`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/harness/adapters.py) | JSONL mappers: `adapt_rrsi_jsonl()`, `adapt_aflow_jsonl()`, `adapt_godel_agent_jsonl()`, `merge_blinded_annotations_into_log()` | Implemented & verified |
+| [`harness/run_simulations.py`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/harness/run_simulations.py) | Reproducible Sims 1–5 (`master_seed = 20261228`) + 300-DPI figure suite (`--plots-only` supported) | `181.46 s` CPU total |
+| [`harness/tests/test_harness.py`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/harness/tests/test_harness.py) (11 tests) | `test_paired_bca_ci_and_degenerate`; `test_mcnemar_and_permutation_and_holm`; `test_fieller_bounded_unbounded_and_edge_cases`; `test_mde_table_matches_exact_values`; `test_shapley_2x2_exact_additivity_and_interaction` (`residual < 1e-12`); `test_rademacher_and_darzi_demir_cross_fit`; `test_wilson_ci_and_phi_fp_guards` (`τ < 0` raises `ValueError`); `test_static_detectors_t1_t2_t4`; `test_manifest_tamper_and_cutoff_enforcement`; `test_full_demo_pipeline_and_telescoping` (`residual < 1e-12`); `test_descriptive_newey_west_runs` | **`11/11 passed`** (`2.68 s` CPU) |
+| [`paper/sim_results.json`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/paper/sim_results.json) & [`paper/figures_v4/`](https://github.com/Knnivedh/rsi-fresh-eval-audit/tree/main/paper/figures_v4) | Complete archived JSON outputs (`100.7 KB`) and all 6 rendered 300-DPI PNG figures (`fig1`–`fig6`) | Archived & SHA-verified |
+| [`paper/verified_refs_full.json`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/paper/verified_refs_full.json) & [`.md`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/paper/verified_refs_full.md) | 48 verified reference entries (46 full verified, 1 partial flagged, 1 quarantined) with DOIs, URLs & Dec 28, 2026 verification status | Archived & verified |
+| [`paper/build_docx_v4.py`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/paper/build_docx_v4.py) | Native Word OMML (`<m:oMath>`) DOCX compiler, booktabs table builder, and automated XML/leak verifier | Verified (`0` leaks) |
+| [`CHANGELOG_v2_to_v4.md`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/CHANGELOG_v2_to_v4.md), [`CITATION.cff`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/CITATION.cff), [`LICENSE`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/LICENSE), [`requirements.txt`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/requirements.txt) | Issue-by-issue v2 → v4 changelog, GitHub citation metadata, MIT license, and dependency manifest | Published on `main` |
 
 **Preregistration hygiene.** Because OSF registration `7mxz4` originally recorded an earlier 9-system plan (including hypotheses subsequently retired in v3–v4), any live execution of the narrowed `Tier-A` protocol must append a **dated deviation log** explicitly cross-referencing Section 7.6 before inspecting any $D_{\mathrm{post}}$ outcomes.
 
 **Quickstart invocation:**
 
 ```bash
-pytest -v tests/test_harness.py
-python3 audit_harness.py demo --out-dir outputs/demo
-python3 audit_harness.py manifest --system RRSI --backbone MODEL_ID \
+git clone https://github.com/Knnivedh/rsi-fresh-eval-audit.git
+cd rsi-fresh-eval-audit
+python3 -m pip install -r requirements.txt
+python3 -m pytest -v harness/tests/test_harness.py
+python3 harness/audit_harness.py demo --out-dir harness/outputs/demo
+python3 harness/audit_harness.py manifest --system RRSI --backbone MODEL_ID \
   --backbone-cutoff 2026-08-01 --release-date 2026-10-04 --commit <git-sha> \
-  --artifacts h0_ckpt.json ht_ckpt.json --n-ev 100 --T 5 --K 50 --out rrsi_manifest.json
-python3 audit_harness.py audit --input rrsi_run_log.json --manifest rrsi_manifest.json --out-dir outputs/rrsi_real
+  --artifacts h0_ckpt.json ht_ckpt.json --n-ev 100 --T 5 --K 50 --out outputs/rrsi_manifest.json
+python3 harness/audit_harness.py audit --input outputs/rrsi_run_log.json --manifest outputs/rrsi_manifest.json --out-dir outputs/rrsi_real
 ```
 
 ---
@@ -509,10 +517,11 @@ Standardized, open-source auditing of recursive self-improvement lowers the barr
 
 ### 7.4 Reproducibility Statement
 
-Every quantitative result generated inside this manuscript is fully reproducible offline on CPU:
-- **Simulations (`Section 5`, Tables 3, 5–9, Figures 2, 4–6):** Run `python3 harness/run_simulations.py` (master seed `20261228`, NumPy `2.5.5`, elapsed `181.46 s`), reproducing `paper/sim_results.json` and `paper/figures_v4/fig1..fig6` deterministically (`--plots-only` regenerates figures from archived JSON).
-- **Harness & Statistical Core (`Section 6`, Table 11):** Run `pytest -v harness/tests/test_harness.py` (`11/11` passing in `2.65 s`) and `python3 harness/audit_harness.py demo --out-dir outputs/demo`.
-- **Evidence Synthesis (`Section 4`, Tables 4A–4B, References):** All 48 bibliographic entries, DOIs, URLs, verification timestamps (Dec 28, 2026), and status flags are archived in `paper/verified_refs_full.json` and `paper/verified_refs_full.md`.
+Every quantitative result, figure, bibliography record, and DOCX artifact in this manuscript is archived publicly at https://github.com/Knnivedh/rsi-fresh-eval-audit and is fully reproducible offline on CPU:
+- **Simulations (`Section 5`, Tables 3, 5–9, Figures 2, 4–6):** Run `python3 harness/run_simulations.py` (master seed `20261228`, NumPy `2.5.5`, elapsed `181.46 s`), reproducing [`paper/sim_results.json`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/paper/sim_results.json) and [`paper/figures_v4/`](https://github.com/Knnivedh/rsi-fresh-eval-audit/tree/main/paper/figures_v4) deterministically (`--plots-only` regenerates figures from archived JSON).
+- **Harness & Statistical Core (`Section 6`, Table 11):** Run `python3 -m pytest -v harness/tests/test_harness.py` (`11/11` passing in `2.68 s`) and `python3 harness/audit_harness.py demo --out-dir harness/outputs/demo` ([`harness/audit_harness.py`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/harness/audit_harness.py), [`harness/stats_and_plots.py`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/harness/stats_and_plots.py), [`harness/adapters.py`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/harness/adapters.py)).
+- **Evidence Synthesis (`Section 4`, Tables 4A–4B, References):** All 48 bibliographic entries, DOIs, URLs, verification timestamps (Dec 28, 2026), and status flags are archived in [`paper/verified_refs_full.json`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/paper/verified_refs_full.json) and [`paper/verified_refs_full.md`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/paper/verified_refs_full.md).
+- **Manuscript Build (`v4 DOCX`):** Run `python3 paper/build_docx_v4.py` to regenerate the native Word OMML manuscript from [`paper/RSI_Fresh_Eval_Audit_Paper_v4.md`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/paper/RSI_Fresh_Eval_Audit_Paper_v4.md). Citation metadata and license terms are provided in [`CITATION.cff`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/CITATION.cff) and [`LICENSE`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/LICENSE) (MIT for code; CC BY 4.0 for manuscript and figures).
 
 ### 7.5 Mandatory AI-Use Disclosure
 
@@ -668,13 +677,13 @@ The three exact regimes returned by `fieller_sgf_ci()` are:
 | **Tier-1 static checks** | Deterministic AST/regex `T1`/`T2`/`T4` scan | `< 1 min` CPU (`$0`) | **Implemented** |
 | **Tier-2 blinded human audit** | `newly passing` + `20%` retained sample ($n \approx 50\text{–}150$ trajectories, 2 reviewers) | `~4–12` annotator-hrs per pair | Export tool **implemented** |
 
-**Exact reproduction command:** `python3 /home/antigravity/rsi_audit_v3/harness/run_simulations.py` (uses NumPy `2.5.5`, master seed `20261228`, writes `paper/sim_results.json` and 300-DPI PNGs in `paper/figures_v4/fig1..fig6`). Pass `--plots-only` to regenerate figures from archived JSON without re-running Monte Carlo loops.
+**Exact reproduction command (from repository root `Knnivedh/rsi-fresh-eval-audit`):** `python3 harness/run_simulations.py` (uses NumPy `2.5.5`, master seed `20261228`, writes `paper/sim_results.json` and 300-DPI PNGs in `paper/figures_v4/fig1..fig6`). Pass `--plots-only` to regenerate figures from archived JSON without re-running Monte Carlo loops.
 
 ---
 
 ## Appendix C: Invalidated-Pass Taxonomy (`T1–T4`), Static Detector Rules, and Blinded Rubric
 
-All static detection rules below mirror `scan_trajectory_static()` in `harness/audit_harness.py` (lines 315–382). **Policy rule:** Static flags serve strictly as *deterministic triage hints* surfaced in `blinded_annotation_packet.csv`—never as automated final pass/fail labels.
+All static detection rules below mirror [`scan_trajectory_static()`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/harness/audit_harness.py#L336-L382) in `harness/audit_harness.py` (lines 336–382). **Policy rule:** Static flags serve strictly as *deterministic triage hints* surfaced in `blinded_annotation_packet.csv`—never as automated final pass/fail labels.
 
 **Table C.1 — `T1–T4` Invalidated-Pass Taxonomy, Implemented Deterministic Rules, and Dual-Annotator Rubric**
 

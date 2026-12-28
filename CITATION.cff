@@ -4,6 +4,8 @@ title: "How Much of Recursive Self-Improvement Survives Fresh Evaluation?"
 version: "4.0.0"
 date-released: "2026-12-28"
 license: MIT
+repository-code: "https://github.com/Knnivedh/rsi-fresh-eval-audit"
+url: "https://github.com/Knnivedh/rsi-fresh-eval-audit"
 authors:
   - given-names: KNNivedh
     family-names: Bhat

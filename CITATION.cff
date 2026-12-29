@@ -1,8 +1,9 @@
 cff-version: 1.2.0
-message: "If you use this software or methodology, please cite it as below."
-title: "How Much of Recursive Self-Improvement Survives Fresh Evaluation?"
-version: "4.0.0"
-date-released: "2026-12-28"
+message: "If you use this software or methodology, please cite the accompanying paper (preferred citation) and, for exact reproducibility, this software release."
+title: "RSI Fresh-Evaluation Audit"
+type: software
+version: "6.2.0"
+# Add date-released when v6.2.0 is released.
 license: MIT
 repository-code: "https://github.com/Knnivedh/rsi-fresh-eval-audit"
 url: "https://github.com/Knnivedh/rsi-fresh-eval-audit"
@@ -12,6 +13,18 @@ authors:
     affiliation: "Indian Institute of Information Technology Dharwad (IIIT Dharwad)"
     orcid: "https://orcid.org/0009-0008-5766-8526"
     email: "nivedh.26mtrda06@iiitdwd.ac.in"
+preferred-citation:
+  type: unpublished
+  title: "Auditing Frozen Self-Improving Agents: A Five-Channel Statistical Core and Executable Fresh-Evaluation Harness"
+  authors:
+    - given-names: KNNivedh
+      family-names: Bhat
+      affiliation: "Indian Institute of Information Technology Dharwad (IIIT Dharwad)"
+      orcid: "https://orcid.org/0009-0008-5766-8526"
+  year: 2026
+  url: "https://doi.org/10.5281/zenodo.25709480"
+  doi: "10.5281/zenodo.25709480"
+  license: CC-BY-4.0
 keywords:
   - recursive self-improvement
   - benchmark evaluation

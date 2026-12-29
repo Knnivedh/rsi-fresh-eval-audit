@@ -4,13 +4,13 @@ run_simulations.py — Reproducible Monte Carlo Simulations & v4 Publication Fig
 for "How Much of Recursive Self-Improvement Survives Fresh Evaluation?" (v4).
 
 Produces:
-  1. /home/antigravity/rsi_audit_v3/paper/sim_results.json
-  2. /home/antigravity/rsi_audit_v3/paper/figures_v4/fig1_architecture_v4.png
-  3. /home/antigravity/rsi_audit_v3/paper/figures_v4/fig2_evidence_synthesis_v4.png
-  4. /home/antigravity/rsi_audit_v3/paper/figures_v4/fig3_bounds_and_phifp_v4.png
-  5. /home/antigravity/rsi_audit_v3/paper/figures_v4/fig4_sim_selection_and_fieller_v4.png
-  6. /home/antigravity/rsi_audit_v3/paper/figures_v4/fig5_sim_h1_and_phifp_se_v4.png
-  7. /home/antigravity/rsi_audit_v3/paper/figures_v4/fig6_sim_shapley_and_demo_v4.png
+  1. paper/sim_results.json
+  2. paper/figures_v4/fig1_architecture_v4.png
+  3. paper/figures_v4/fig2_evidence_synthesis_v4.png
+  4. paper/figures_v4/fig3_bounds_and_phifp_v4.png
+  5. paper/figures_v4/fig4_sim_selection_and_fieller_v4.png
+  6. paper/figures_v4/fig5_sim_h1_and_phifp_se_v4.png
+  7. paper/figures_v4/fig6_sim_shapley_and_demo_v4.png
 
 Strict scientific integrity:
   - ZERO fabricated LLM benchmark outcomes.
@@ -50,6 +50,7 @@ if str(HARNESS_DIR) not in sys.path:
     sys.path.insert(0, str(HARNESS_DIR))
 
 from stats_and_plots import (  # noqa: E402
+    bartlett_neff as _bartlett_neff,
     conditional_phi_fp,
     mde_table,
     shapley_2x2_decomposition,
@@ -546,12 +547,7 @@ def run_sim2(seed: int, n_trials: int = 10_000) -> Dict[str, object]:
 # Simulation 3: H1 Power & AR(1) Pseudoreplication (5,000 trials)
 # ===========================================================================
 
-def _bartlett_neff(T_len: int, rho: float) -> float:
-    if rho >= 1.0 - 1e-12:
-        return 1.0
-    denom = 1.0 + 2.0 * sum((1.0 - k / T_len) * (rho ** k) for k in range(1, T_len))
-    return float(T_len / denom)
-
+# (bartlett_neff is imported from stats_and_plots.py as _bartlett_neff)
 
 def _ols_and_nw_fd_fpr_batch(
     X: np.ndarray,
@@ -1425,6 +1421,12 @@ def make_fig6_sim_shapley_and_demo(sim5: Dict, out_path: Path) -> None:
     ax1.legend(loc="lower left", fontsize=7.8, handlelength=1.7)
 
     # Panel B: Watermarked synthetic harness waterfall from demo_audit_report.json
+    if not DEMO_JSON.exists():
+        import subprocess
+        subprocess.run(
+            [sys.executable, str(HARNESS_DIR / "audit_harness.py"), "demo", "--out-dir", str(DEMO_JSON.parent)],
+            check=True,
+        )
     demo = json.loads(DEMO_JSON.read_text(encoding="utf-8"))
     comp = demo["stage4"]["components"]
     labels = ["Δ_rep", "−Δ_sel", "−Δ_ovf*", "−Δ_inv", "−Δ_comp", "Δ_true"]

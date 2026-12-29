@@ -465,6 +465,22 @@ class OMMLParser:
         if not rows:
             return []
 
+        if env_name in ("aligned", "align", "align*", "eqnarray", "eqnarray*", "split"):
+            # LibreOffice StarMath emits red '¿' when an aligned cell begins with '=' or '>'
+            # (missing left-hand operand inside the cell). Emitting each row as a complete
+            # LHS = RHS equation inside a single <m:eqArr><m:e>...</m:e></m:eqArr> row avoids
+            # orphan binary operators in both Microsoft Word and LibreOffice Writer.
+            eqarr = m_el("eqArr")
+            for r in rows:
+                full_row_tex = " ".join(c for c in r if c).strip()
+                if not full_row_tex:
+                    continue
+                sub_p = OMMLParser(full_row_tex, size_hp=self.size_hp, display=True)
+                nodes = sub_p.parse_seq()
+                self.warnings.extend(sub_p.warnings)
+                eqarr.append(sub_p._make_container("e", nodes))
+            return [eqarr]
+
         max_cols = max(len(r) for r in rows)
         m_mat = m_el("m")
         mpr = m_el("mPr")
@@ -1994,9 +2010,29 @@ class DocxPaperBuilder:
             # Soft sublinear weighting gives short ID cols room while keeping prose cols spacious
             scores.append(max(5.0, eff) ** 0.72)
 
+        # Ensure short label/status/file columns fit their longest unbroken word (Tables 4A/4B/B.1/C.1)
+        def max_word_len(col_idx: int) -> int:
+            texts = [headers[col_idx]] + [r[col_idx] for r in rows if col_idx < len(r)]
+            mw = 0
+            for t in texts:
+                clean = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", t)
+                clean = re.sub(r"[`*$\\{}]", " ", clean)
+                for w in clean.split():
+                    if len(w) <= 22:
+                        mw = max(mw, len(w))
+            return mw
+
         total_score = sum(scores)
         min_w = int(CONTENT_WIDTH_TWIPS * (0.065 if ncols >= 7 else 0.085))
-        widths = [max(min_w, int(CONTENT_WIDTH_TWIPS * (s / total_score))) for s in scores]
+        # ~92 twips per char at 8 pt table font covers Hyperagents/HumanEval+/Quarantined/run_simulations.py
+        widths = []
+        for ci, s in enumerate(scores):
+            base_w = max(min_w, int(CONTENT_WIDTH_TWIPS * (s / total_score)))
+            hdr_l = headers[ci].lower()
+            if ncols <= 6 and any(k in hdr_l for k in ("system", "status", "category", "class", "file", "item", "source", "benchmark")):
+                word_floor = int(min(CONTENT_WIDTH_TWIPS * 0.25, max(min_w, max_word_len(ci) * 86 + 180)))
+                base_w = max(base_w, word_floor)
+            widths.append(base_w)
 
         # Re-normalize to exact CONTENT_WIDTH_TWIPS
         diff = CONTENT_WIDTH_TWIPS - sum(widths)
@@ -2760,6 +2796,48 @@ def verify_docx(docx_path: Path) -> Tuple[bool, List[str]]:
         else:
             ok = False
             report.append("FAIL docProps/core.xml missing")
+
+        # 6. StarMath / LibreOffice OMML safety checks
+        orphan_ops = 0
+        for om in root.findall(".//m:oMath", ns):
+            mt_all = "".join(t.text or "" for t in om.findall(".//m:t", ns)).strip()
+            if mt_all and mt_all[0] in ("=", ">", "<"):
+                orphan_ops += 1
+        sub_int_hits = 0
+        for sub_el in root.findall(".//m:sub", ns):
+            st = "".join(t.text or "" for t in sub_el.findall(".//m:t", ns)).strip()
+            if st == "int":
+                sub_int_hits += 1
+        if orphan_ops == 0 and sub_int_hits == 0:
+            report.append("PASS StarMath OMML safety: orphan_leading_ops=0, bare_sub_int=0")
+        else:
+            ok = False
+            report.append(f"FAIL StarMath OMML safety: orphan_leading_ops={orphan_ops}, bare_sub_int={sub_int_hits}")
+
+        # 7. Optional headless LibreOffice PDF visual-regression gate
+        import shutil, subprocess, tempfile
+        lo_bin = shutil.which("libreoffice") or shutil.which("soffice")
+        pt_bin = shutil.which("pdftotext")
+        if lo_bin and pt_bin:
+            with tempfile.TemporaryDirectory() as td:
+                subprocess.run(
+                    [lo_bin, "--headless", "--convert-to", "pdf", "--outdir", td, str(docx_path)],
+                    check=True,
+                    env={**os.environ, "HOME": "/tmp"},
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+                pdf_p = Path(td) / (docx_path.stem + ".pdf")
+                txt_out = subprocess.check_output([pt_bin, str(pdf_p), "-"], text=True, errors="replace")
+                bad_inv_q = txt_out.count("¿")
+                bad_int = txt_out.count("∫")
+                if bad_inv_q == 0 and bad_int == 0:
+                    report.append("PASS LibreOffice PDF visual-regression: ¿=0, ∫=0")
+                else:
+                    ok = False
+                    report.append(f"FAIL LibreOffice PDF visual-regression: ¿={bad_inv_q}, ∫={bad_int}")
+        else:
+            report.append("SKIP LibreOffice PDF visual-regression (libreoffice/pdftotext not installed in VM)")
 
     return ok, report
 

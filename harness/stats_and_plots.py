@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Statistical core and publication-grade figure generators for RSI Audit Harness v3.
+"""Statistical core and publication-grade figure generators for RSI Audit Harness v4.1.
 
-Implements the bulletproof minimal statistical core derived from the v3 audit:
+Implements the hardened minimal statistical core (Student-t Fieller, weighted Darzi-Demir):
   1. Direct paired task-level Delta_true (pp) with task-cluster BCa 95% CI,
      exact two-sided McNemar test (binary scores), paired sign-flip permutation
      test, and Holm-Bonferroni FWER correction.
@@ -193,12 +193,17 @@ def fieller_sgf_ci(
     alpha: float = 0.05,
     compute_savings: bool = False,
     delta_inv: Optional[float] = None,
+    use_student_t: bool = True,
 ) -> Dict[str, object]:
     """Exact Fieller (1954) confidence set for SGF = mean(delta_true) / mean(delta_rep).
 
+    Uses finite-sample Student-t critical value t_{n-1, 1-alpha/2} by default
+    (matching Fieller 1954 for unknown variance); set use_student_t=False for
+    the large-sample Normal z approximation.
+
     Explicitly handles:
       - Delta_rep <= 0: reports SGF=None ("non_positive_denominator") and points to raw Delta_true.
-      - Fieller g = z^2 SE_rep^2 / Delta_rep^2 >= 1: flags unbounded denominator!
+      - Fieller g = crit^2 SE_rep^2 / Delta_rep^2 >= 1: flags unbounded denominator!
       - SGF > 1: flags under-reported gain.
       - compute_savings (c(H_T) < c(H_0)) and delta_inv < 0 (net shortcut reduction).
     """
@@ -230,6 +235,8 @@ def fieller_sgf_ci(
             "se_true": math.sqrt(max(0.0, var_n)),
             "se_rep": math.sqrt(max(0.0, var_d)),
             "g": None,
+            "df": int(n - 1),
+            "use_student_t": bool(use_student_t),
             "status": "non_positive_denominator",
             "ci_display": "N/A (Delta_rep <= 0; report raw Delta_true)",
             "ci_low": None,
@@ -243,13 +250,17 @@ def fieller_sgf_ci(
     elif sgf_hat <= 0.0:
         flags.append("zero_or_negative_surviving_gain")
 
-    z = float(stats.norm.ppf(1.0 - alpha / 2.0))
-    z2 = z * z
-    g = (z2 * var_d) / (mu_d * mu_d)
+    crit = (
+        float(stats.t.ppf(1.0 - alpha / 2.0, df=n - 1))
+        if use_student_t
+        else float(stats.norm.ppf(1.0 - alpha / 2.0))
+    )
+    crit2 = crit * crit
+    g = (crit2 * var_d) / (mu_d * mu_d)
 
-    A = mu_d * mu_d - z2 * var_d
-    B = -2.0 * (mu_d * mu_n - z2 * cov_nd)
-    C = mu_n * mu_n - z2 * var_n
+    A = mu_d * mu_d - crit2 * var_d
+    B = -2.0 * (mu_d * mu_n - crit2 * cov_nd)
+    C = mu_n * mu_n - crit2 * var_n
     disc = B * B - 4.0 * A * C
 
     if g < 1.0 and disc >= 0.0:
@@ -282,6 +293,9 @@ def fieller_sgf_ci(
         "cov_num_den": cov_nd,
         "g": g,
         "alpha": alpha,
+        "df": int(n - 1),
+        "critical_value": crit,
+        "use_student_t": bool(use_student_t),
         "status": status,
         "ci_low": lo,
         "ci_high": hi,
@@ -457,6 +471,9 @@ def darzi_demir_cross_fit(
     half = n_ev // 2
     idx_a, idx_b = perm[:half], perm[half:]
 
+    n_a, n_b = len(idx_a), len(idx_b)
+    w_b, w_a = n_b / n_ev, n_a / n_ev
+
     win_a = int(np.argmax(S[idx_a].mean(axis=0)))
     eval_a_on_b = float(S[idx_b, win_a].mean())
     in_sample_a = float(S[idx_a, win_a].mean())
@@ -467,14 +484,31 @@ def darzi_demir_cross_fit(
 
     return {
         "n_ev": int(n_ev),
+        "n_a": int(n_a),
+        "n_b": int(n_b),
         "m_candidates": int(m_cols),
         "fold_a_winner": win_a,
         "fold_b_winner": win_b,
-        "in_sample_mean": float(0.5 * (in_sample_a + in_sample_b)),
-        "cross_fitted_mean": float(0.5 * (eval_a_on_b + eval_b_on_a)),
-        "estimated_selection_gap": float(0.5 * ((in_sample_a - eval_a_on_b) + (in_sample_b - eval_b_on_a))),
+        "in_sample_mean": float((n_a / n_ev) * in_sample_a + (n_b / n_ev) * in_sample_b),
+        "cross_fitted_mean": float(w_b * eval_a_on_b + w_a * eval_b_on_a),
+        "estimated_selection_gap": float(
+            (n_a / n_ev) * in_sample_a + (n_b / n_ev) * in_sample_b
+            - (w_b * eval_a_on_b + w_a * eval_b_on_a)
+        ),
         "same_winner_both_folds": bool(win_a == win_b),
     }
+
+
+def bartlett_neff(T_len: int, rho: float) -> float:
+    """Exact Bartlett effective sample size for an AR(1) series of length T_len."""
+    if T_len < 1:
+        raise ValueError("T_len must be >= 1")
+    if rho >= 1.0 - 1e-12:
+        return 1.0
+    if rho <= -1.0 + 1e-12:
+        return float(T_len)
+    denom = 1.0 + 2.0 * sum((1.0 - k / T_len) * (rho ** k) for k in range(1, T_len))
+    return float(max(1.0, T_len / max(1e-12, denom)))
 
 
 # ---------------------------------------------------------------------------
@@ -926,7 +960,7 @@ def plot_waterfall_report(
 
 
 if __name__ == "__main__":
-    print("RSI Audit Harness v3 — MDE Table (80% power, alpha=0.05, Holm L=2):")
+    print("RSI Audit Harness v4.1 — MDE Table (80% power, alpha=0.05, Holm L=2):")
     for row in mde_table():
         print(f"  n={row['n_tasks']:3d}, sigma_d={row['sigma_delta']:.2f} -> "
               f"MDE={row['mde_nominal_pp']:5.2f} pp (Holm: {row['mde_holm_pp']:5.2f} pp) | "

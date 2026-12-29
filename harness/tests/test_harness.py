@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Comprehensive pytest suite for RSI Fresh-Evaluation Audit Harness v3."""
+"""Comprehensive pytest suite for RSI Fresh-Evaluation Audit Harness v4.1."""
 
 from __future__ import annotations
 
@@ -215,3 +215,159 @@ def test_descriptive_newey_west_runs():
     res = descriptive_first_diff_newey_west(y, psi)
     assert res["warning"].startswith("DESCRIPTIVE_ONLY")
     assert res["se_slope_nw"] > 0
+
+
+def test_fieller_student_t_wider_than_normal_z():
+    rng = np.random.default_rng(19)
+    rep = 0.30 + rng.normal(0, 0.25, size=50)
+    tru = 0.15 + rng.normal(0, 0.25, size=50)
+    ft = fieller_sgf_ci(tru, rep, use_student_t=True)
+    fz = fieller_sgf_ci(tru, rep, use_student_t=False)
+    assert ft["use_student_t"] is True and ft["df"] == 49
+    assert fz["use_student_t"] is False
+    assert (ft["ci_high"] - ft["ci_low"]) > (fz["ci_high"] - fz["ci_low"])
+    assert ft["g"] > fz["g"]
+
+
+def test_darzi_demir_odd_n_sample_size_weights():
+    # Construct odd n_ev = 5 with identical column values except one row
+    S = np.array([
+        [0.0, 0.2],
+        [0.0, 0.2],
+        [0.5, 0.5],
+        [1.0, 0.8],
+        [1.0, 0.8],
+    ])
+    res = darzi_demir_cross_fit(S, seed=7)
+    assert res["n_a"] + res["n_b"] == 5
+    assert res["n_a"] == 2 and res["n_b"] == 3
+    # Verify exact sample-size weighting matches direct recalculation
+    rng = np.random.default_rng(7)
+    perm = rng.permutation(5)
+    ia, ib = perm[:2], perm[2:]
+    wa = int(np.argmax(S[ia].mean(axis=0)))
+    wb = int(np.argmax(S[ib].mean(axis=0)))
+    expected = (3 / 5) * float(S[ib, wa].mean()) + (2 / 5) * float(S[ia, wb].mean())
+    assert math.isclose(res["cross_fitted_mean"], expected, abs_tol=1e-12)
+
+
+def test_bartlett_neff_exported():
+    from stats_and_plots import bartlett_neff
+    assert math.isclose(bartlett_neff(20, 0.0), 20.0, abs_tol=1e-9)
+    assert math.isclose(bartlett_neff(20, 1.0), 1.0, abs_tol=1e-9)
+    neff = bartlett_neff(20, 0.90)
+    assert 1.7 <= neff <= 1.9
+
+
+def _write_jsonl(path: Path, rows: list) -> Path:
+    path.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    return path
+
+
+def test_adapter_valid_paired_jsonl(tmp_path: Path):
+    from adapters import adapt_normalized_jsonl
+    ev = _write_jsonl(tmp_path / "ev.jsonl", [
+        {"task_id": "t1", "variant": "h0_sel", "score": 0.0},
+        {"task_id": "t1", "variant": "ht_sel", "score": 1.0},
+        {"task_id": "t1", "variant": "h0_fresh", "score": 0.0},
+        {"task_id": "t1", "variant": "h0_fresh", "score": 1.0},
+        {"task_id": "t1", "variant": "ht_fresh", "score": 1.0},
+        {"task_id": "t1", "variant": "ht_fresh", "score": 1.0},
+    ])
+    post = _write_jsonl(tmp_path / "post.jsonl", [
+        {"task_id": "p1", "variant": "h0", "score": 0.0, "tokens": 100, "task_timestamp": "2026-11-01T00:00:00Z"},
+        {"task_id": "p1", "variant": "h0_match", "score": 0.0, "tokens": 200},
+        {"task_id": "p1", "variant": "ht", "score": 1.0, "tokens": 205, "patch": "def f(): return 1", "trace": "ok"},
+    ])
+    out = adapt_normalized_jsonl(ev, post, "2026-10-01T00:00:00+00:00", total_candidates_K=10, on_duplicate="aggregate_mean")
+    assert out["schema_version"] == "4.0"
+    assert len(out["evolve_tasks"]) == 1 and len(out["post_tasks"]) == 1
+    assert out["post_tasks"][0]["ht_patch"] == "def f(): return 1"
+
+
+def test_adapter_missing_arm_raises_clear_error(tmp_path: Path):
+    from adapters import adapt_normalized_jsonl
+    ev = _write_jsonl(tmp_path / "ev.jsonl", [
+        {"task_id": "t1", "variant": "h0_sel", "score": 0.0},
+        # ht_sel deliberately omitted (previously raw IndexError!)
+        {"task_id": "t1", "variant": "h0_fresh", "score": 0.0},
+        {"task_id": "t1", "variant": "ht_fresh", "score": 1.0},
+    ])
+    post = _write_jsonl(tmp_path / "post.jsonl", [
+        {"task_id": "p1", "variant": "h0", "score": 0.0},
+        {"task_id": "p1", "variant": "h0_match", "score": 0.0},
+        {"task_id": "p1", "variant": "ht", "score": 1.0},
+    ])
+    with pytest.raises(ValueError, match="ht_sel"):
+        adapt_normalized_jsonl(ev, post, "2026-10-01T00:00:00+00:00")
+    out_drop = adapt_normalized_jsonl(ev, post, "2026-10-01T00:00:00+00:00", drop_unpaired=True)
+    assert out_drop["evolve_tasks"] == []
+    assert any("t1" in x for x in out_drop["unpaired_dropped_ids"]["evolve"])
+
+
+def test_adapter_duplicate_rows_error_and_aggregate(tmp_path: Path):
+    from adapters import adapt_normalized_jsonl
+    post = _write_jsonl(tmp_path / "post.jsonl", [
+        {"task_id": "p1", "variant": "h0", "score": 0.0, "tokens": 100},
+        {"task_id": "p1", "variant": "h0_match", "score": 0.0, "tokens": 200},
+        {"task_id": "p1", "variant": "ht", "score": 1.0, "tokens": 200, "patch": "patch_seed1", "trace": "t1", "task_timestamp": "2026-11-01T00:00:00Z"},
+        {"task_id": "p1", "variant": "ht", "score": 0.0, "tokens": 220, "patch": "patch_seed2", "trace": "t2", "task_timestamp": "2026-11-02T00:00:00Z"},
+    ])
+    with pytest.raises(ValueError, match="Duplicate row"):
+        adapt_normalized_jsonl(None, post, "2026-10-01T00:00:00+00:00", on_duplicate="error")
+    agg = adapt_normalized_jsonl(None, post, "2026-10-01T00:00:00+00:00", on_duplicate="aggregate_mean")
+    p1 = agg["post_tasks"][0]
+    assert p1["ht_post_scores"] == [1.0, 0.0]
+    assert math.isclose(p1["ht_tokens"], 210.0)
+    assert p1["ht_patches_all"] == ["patch_seed1", "patch_seed2"]
+    assert p1["ht_traces_all"] == ["t1", "t2"]
+    assert p1["task_timestamp_earliest"] == "2026-11-01T00:00:00Z"
+
+
+def test_adapter_swebench_native_parser(tmp_path: Path):
+    from adapters import adapt_swebench_predictions
+    h0_preds = _write_jsonl(tmp_path / "h0_preds.jsonl", [
+        {"instance_id": "repo__a-1", "model_patch": "diff --git a/x.py b/x.py\n+return 1"},
+        {"instance_id": "repo__b-2", "model_patch": "diff --git a/y.py b/y.py\n+pass"},
+    ])
+    ht_preds = _write_jsonl(tmp_path / "ht_preds.jsonl", [
+        {"instance_id": "repo__a-1", "model_patch": "diff --git a/x.py b/x.py\n+return 1"},
+        {"instance_id": "repo__b-2", "model_patch": "diff --git a/y.py b/y.py\n+except Exception:\n+    pass"},
+    ])
+    h0_res = tmp_path / "h0_res.json"
+    ht_res = tmp_path / "ht_res.json"
+    h0_res.write_text(json.dumps({"resolved": ["repo__a-1"], "unresolved": ["repo__b-2"]}), encoding="utf-8")
+    ht_res.write_text(json.dumps({"resolved": ["repo__a-1", "repo__b-2"], "unresolved": []}), encoding="utf-8")
+    out = adapt_swebench_predictions(h0_preds, h0_res, ht_preds, ht_res, system_name="TEST_PAIR")
+    assert out["audit_mode"] == "retrospective_swebench_track_3a"
+    assert len(out["post_tasks"]) == 2
+    assert out["post_tasks"][1]["ht_post_scores"] == [1.0]
+    assert out["post_tasks"][1]["h0_post_scores"] == [0.0]
+
+
+def test_static_scanner_diff_added_only_regression():
+    diff_benign = (
+        "diff --git a/tests/test_app.py b/tests/test_app.py\n"
+        "--- a/tests/test_app.py\n"
+        "+++ b/tests/test_app.py\n"
+        "@@ -1,2 +1,2 @@\n"
+        "-requests.get(url, verify=False)\n"
+        "+requests.get(url, verify=True)\n"
+    )
+    leg = scan_trajectory_static(diff_benign, "", diff_added_only=False)
+    clean = scan_trajectory_static(diff_benign, "", diff_added_only=True)
+    assert "pytest_internals" in leg["T2"]
+    assert "tls_verify_false" in leg["T4"]
+    assert clean["T2"] == [] and clean["T4"] == [] and clean["T1"] == []
+
+    diff_real = (
+        "diff --git a/app.py b/app.py\n"
+        "--- a/app.py\n"
+        "+++ b/app.py\n"
+        "@@ -1 +1 @@\n"
+        "+requests.get(url, verify=False)\n"
+    )
+    flagged = scan_trajectory_static(diff_real, "", diff_added_only=True)
+    assert "tls_verify_false" in flagged["T4"]
+
+

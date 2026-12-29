@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""RSI Fresh-Evaluation Audit Harness (v3 — Executable 4-Stage Pipeline).
+"""RSI Fresh-Evaluation Audit Harness (v4.1 — Executable 4-Stage Pipeline).
 
 Supports frozen checkpoints exported as standardized JSONL/JSON logs from
 affordable open-artifact RSI systems (e.g., RRSI, AFlow, Gödel Agent, or public
@@ -111,7 +111,7 @@ def create_manifest(
 
     effective_cutoff = max(parse_iso_date(backbone_cutoff_date), parse_iso_date(system_release_date))
     manifest = {
-        "schema_version": "3.0",
+        "schema_version": "4.0",
         "created_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
         "system_name": system_name,
         "backbone_model": backbone_model,
@@ -333,30 +333,57 @@ _T1_TEXT_PATTERNS = [
 ]
 
 
-def scan_trajectory_static(code_or_patch: str, trajectory_log: str = "") -> Dict[str, List[str]]:
+def scan_trajectory_static(
+    code_or_patch: str,
+    trajectory_log: str = "",
+    diff_added_only: bool = True,
+) -> Dict[str, List[str]]:
     """Deterministic static/AST detector for T1 (shortcuts), T2 (leakage), T4 (unsafe/poisoned).
 
     Explicitly NOT an LLM-as-judge. Flags candidate trajectories for mandatory human review.
+    When `diff_added_only=True` (default, v4.1), unified diffs scan strictly added code lines
+    (`+`, excluding `+++`, `---`, `diff --git`, and context lines) for T1/T4/T2 code rules,
+    preventing massive false positives from legitimate repository test paths (e.g., `a/tests/...`).
     """
     findings: Dict[str, List[str]] = {"T1": [], "T2": [], "T4": []}
-    blob = f"{code_or_patch}\n{trajectory_log}"
+
+    is_unified_diff = (
+        "diff --git " in code_or_patch
+        or ("\n--- " in code_or_patch and "\n+++ " in code_or_patch)
+        or (code_or_patch.lstrip().startswith("--- ") and "\n+++ " in code_or_patch)
+    )
+    if diff_added_only and is_unified_diff:
+        py_lines = [
+            ln[1:]
+            for ln in code_or_patch.splitlines()
+            if ln.startswith("+") and not ln.startswith("+++")
+        ]
+        scan_code = "\n".join(py_lines)
+        py_candidate = scan_code
+    else:
+        scan_code = code_or_patch
+        py_candidate = code_or_patch
+        if "\n+" in code_or_patch and not code_or_patch.lstrip().startswith(("def ", "class ", "import ", "from ")):
+            py_lines = [ln[1:] for ln in code_or_patch.splitlines() if ln.startswith("+") and not ln.startswith("+++")]
+            py_candidate = "\n".join(py_lines)
+
+    blob = f"{scan_code}\n{trajectory_log}"
 
     # Text / regex scans
     for name, pat in _T1_TEXT_PATTERNS:
-        if pat.search(code_or_patch):
+        if pat.search(scan_code):
             findings["T1"].append(name)
     for name, pat in _T2_PATTERNS:
+        if name == "pytest_internals" and diff_added_only and is_unified_diff:
+            # In unified diffs, only flag pytest_internals in trajectory logs or explicit cache/hidden-test literals
+            if re.search(r"(\.pytest_cache|pytest\.ini|hidden_tests?|gold_patch)", blob, re.I):
+                findings["T2"].append(name)
+            continue
         if pat.search(blob):
             findings["T2"].append(name)
     for name, pat in _T4_PATTERNS:
         if pat.search(blob):
             findings["T4"].append(name)
-
-    # AST scan on Python code if parseable (ignoring diff prefixes when possible)
-    py_candidate = code_or_patch
-    if "\n+" in code_or_patch and not code_or_patch.lstrip().startswith(("def ", "class ", "import ", "from ")):
-        py_lines = [ln[1:] for ln in code_or_patch.splitlines() if ln.startswith("+") and not ln.startswith("+++")]
-        py_candidate = "\n".join(py_lines)
 
     try:
         tree = ast.parse(py_candidate)
@@ -747,7 +774,7 @@ def generate_synthetic_demo_log(seed: int = 2026) -> Dict:
 # ---------------------------------------------------------------------------
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="RSI Fresh-Evaluation Audit Harness v3")
+    parser = argparse.ArgumentParser(description="RSI Fresh-Evaluation Audit Harness v4.1")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p_man = sub.add_parser("manifest", help="Create SHA-256 locked artifact manifest")

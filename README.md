@@ -2,9 +2,9 @@
 
 Executable frozen-checkpoint audit harness, reproducible Monte Carlo simulation suite, verified December 2026 bibliography, and publication-grade manuscript (`v4`) for auditing recursive self-improvement (RSI) evaluation claims.
 
-**Author:** KNNivedh Bhat — Indian Institute of Information Technology Dharwad (IIIT Dharwad)  
+**Author:** K N Nivedh Bhat — Indian Institute of Information Technology Dharwad (IIIT Dharwad)  
 **ORCID:** [0009-0008-5766-8526](https://orcid.org/0009-0008-5766-8526) · **Contact:** `nivedh.26mtrda06@iiitdwd.ac.in`  
-**Preregistration Reference:** OSF `7mxz4`  
+**Registration status:** Not preregistered — an earlier OSF registration attempt (`7mxz4`) failed to archive and no timestamped registration exists; a fresh registration is required before any live confirmatory run.  
 **License:** MIT (code) · CC BY 4.0 (manuscript, figures, and structured bibliography)
 
 > **Scope Note:** This repository contains (1) the executable four-stage checkpoint audit harness and unit tests, (2) reproducible seeded Monte Carlo statistical simulation experiments (`sim_results.json`, master seed `20261228`), (3) a verified 48-entry bibliography (`verified_refs_full.json`), and (4) the v4 manuscript (`RSI_Fresh_Eval_Audit_Paper_v4.{md,docx}`). **No live LLM benchmark runs are included or fabricated**; `audit_harness.py demo` uses an explicitly watermarked synthetic fixture solely for pipeline verification.
@@ -21,9 +21,10 @@ rsi-fresh-eval-audit/
 │   ├── adapters.py            # JSONL adapters for RRSI, AFlow, and Gödel Agent + blinded annotation merger
 │   ├── run_simulations.py     # Reproducible Monte Carlo suite (Sims 1–5) + 6 publication figures (300 DPI)
 │   ├── tests/
-│   │   └── test_harness.py    # 11 pytest unit & integration tests
+│   │   └── test_harness.py    # 19 pytest unit & integration tests
 │   └── README.md              # Detailed CLI & adapter schema documentation
 ├── paper/
+│   ├── Auditing_Frozen_RSI_Agents_Full_v6.1.pdf  # v6.1 full manuscript (28 pp.; Zenodo 10.5281/zenodo.25750201)
 │   ├── RSI_Fresh_Eval_Audit_Paper_v4.docx   # Native Word OMML manuscript (807 <m:oMath>, 6× 300-DPI figures)
 │   ├── RSI_Fresh_Eval_Audit_Paper_v4.md     # Source Markdown manuscript
 │   ├── build_docx_v4.py                     # Native-OMML DOCX builder script
@@ -32,6 +33,7 @@ rsi-fresh-eval-audit/
 │   ├── verified_refs_full.md                # Formatted full bibliography (Markdown)
 │   └── figures_v4/                          # Six 300-DPI publication figures (fig1..fig6)
 ├── CHANGELOG_v2_to_v4.md      # Complete log of issues found and fixes applied (v2 → v3 → v4)
+├── CHANGELOG_v6.1.md          # v6.1 sync prep: author/OSF/test-count fixes + missing-artifact list
 ├── CITATION.cff               # GitHub citation metadata
 ├── LICENSE                    # MIT License
 └── requirements.txt           # Python dependencies
@@ -45,7 +47,7 @@ rsi-fresh-eval-audit/
 # 1. Install dependencies (Python 3.10+)
 python3 -m pip install -r requirements.txt
 
-# 2. Run the automated test suite (11 tests)
+# 2. Run the automated test suite (19 tests)
 python3 -m pytest -v harness/tests/test_harness.py
 
 # 3. Smoke-test the full 4-stage audit pipeline on the watermarked synthetic fixture
@@ -97,12 +99,12 @@ If you use this harness, statistical framework, or simulation benchmark, please 
 
 ```bibtex
 @misc{bhat2026rsiaudit,
-  author       = {Bhat, KNNivedh},
+  author       = {Bhat, K N Nivedh},
   title        = {How Much of Recursive Self-Improvement Survives Fresh Evaluation?
                   A Structured Evidence Synthesis, Statistical Failure-Mode Simulation Study,
                   and Executable Frozen-Checkpoint Audit Harness},
   year         = {2026},
   version      = {v4},
-  note         = {ORCID: 0009-0008-5766-8526; OSF preregistration: 7mxz4}
+  note         = {ORCID: 0009-0008-5766-8526; not preregistered: OSF 7mxz4 registration attempt failed to archive}
 }
 ```

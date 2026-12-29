@@ -1,7 +1,7 @@
 # Complete Issues & Fixes Log: v2 → v3 → v4
 
 **Project:** *How Much of Recursive Self-Improvement Survives Fresh Evaluation?*  
-**Author:** KNNivedh Bhat (IIIT Dharwad)  
+**Author:** K N Nivedh Bhat (IIIT Dharwad)  
 **Updated:** December 28, 2026  
 
 This document tracks **every issue found** in the original v2 draft ([RSI_Fresh_Eval_Audit_Paper_v2-lv2kj7.docx](file:///home/antigravity/upload/8b7fe428-1aa0-4094-8744-4fc74b5932dc/RSI_Fresh_Eval_Audit_Paper_v2-lv2kj7.docx) and [context_(1)-myh40l.md](file:///home/antigravity/upload/8b7fe428-1aa0-4094-8744-4fc74b5932dc/context_%281%29-myh40l.md)), **how each issue was resolved** in v3 (completed & verified), and **what the v4 build swarm is upgrading right now** (native Word OMML DOCX, real 10,000-trial simulations, full bibliography).

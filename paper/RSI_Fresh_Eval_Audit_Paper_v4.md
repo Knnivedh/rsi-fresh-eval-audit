@@ -1,12 +1,12 @@
 # How Much of Recursive Self-Improvement Survives Fresh Evaluation?
 ## A Structured Evidence Synthesis, Controlled Statistical Simulation Study, and Executable Frozen-Checkpoint Audit Harness
 
-**Author:** KNNivedh Bhat  
+**Author:** K N Nivedh Bhat  
 **Affiliation:** Indian Institute of Information Technology Dharwad (IIIT Dharwad), Karnataka, India  
 **Email:** `nivedh.26mtrda06@iiitdwd.ac.in` | **ORCID:** `0009-0008-5766-8526`  
 **Version:** v4.1 (December 29, 2026 — supersedes v1–v4.0; adds Student-$t$ Fieller, weighted Darzi–Demir, diff-aware static scanner, CI, and Track 3A real SWE-bench Verified CPU audit; see Section 7.6)  
 **Code, Simulations & Harness (GitHub):** https://github.com/Knnivedh/rsi-fresh-eval-audit (branch `main`; MIT code / CC BY 4.0 paper & data; `19/19` passing unit tests + GitHub Actions CI)  
-**Preregistration Reference:** OSF `7mxz4` (dated protocol deviation log required prior to live execution; see Section 6.5)  
+**Registration status:** Not preregistered — the OSF `7mxz4` registration attempt failed to archive and no timestamped registration exists; a fresh registration is required prior to any live confirmatory execution (see Section 6.5)  
 
 > **Empirical Scope Disclosure:** This v4.1 manuscript provides four verified pillars: (i) a **Structured Evidence Synthesis** restricted exclusively to verified primary, peer-reviewed, preprint, and institutional records through December 28, 2026; (ii) a **Controlled Statistical Simulation Study** executed via seeded, reproducible Monte Carlo experiments (`master_seed = 20261228`, up to 10,000 trials per cell, outputs archived in `paper/sim_results.json`); (iii) an **Executable Frozen-Checkpoint Audit Harness** verified by 19/19 passing automated tests (with GitHub Actions CI across Python 3.10–3.12); and (iv) a **Track 3A `$0.00`-API Retrospective Audit** over real official SWE-bench Verified submissions (`n = 500` tasks per pair, `1,615/1,615` real resolved `patch.diff` files scanned, plus `40` `Scalable-Worlds/rsi-audit` task metadata counts; archived in `paper/track3a_real_audit.json`). **It reports no new live evolved self-modifying RSI checkpoint runs on post-cutoff $D_{\mathrm{post}}$.** Track 3B (`harness/run_free_gpu_audit.py`) provides the ready-to-run Kaggle `2×T4` / Colab `vLLM` blueprint for live open-weight Tier-A audits (`RRSI`, `AFlow`, `Gödel Agent`) at `$0.00` API cost.
 
@@ -53,7 +53,7 @@ Early drafts of this project framed evaluation auditing of RSI as largely unaddr
 1. **Structured Evidence Synthesis (Section 4):** We consolidate verified primary, peer-reviewed, preprint, and institutional evidence through December 28, 2026 (Table 4A), explicitly avoiding cross-study pooling and quarantining the unverified secondary blog registry of Liu (Nov 2, 2026) (Table 4B).
 2. **Corrected Accounting & Statistical Core (Section 3 & Appendix A):** We state an exact order-aware five-term telescoping identity, enumerate all four boundary conditions, replace naive ratio intervals with exact Fieller (1954) sets and direct $\Delta_{\mathrm{true}}$ BCa intervals, replace broken sequential reversal tests with order-symmetric $2\times 2$ Shapley attribution, replace legacy plug-in bias subtraction with Darzi–Demir cross-fitting and Rademacher multiplier bootstraps, and correct prior adaptive-data-analysis citations (Blum & Hardt, 2015; Hardt & Ullman, 2014; Steinke & Ullman, 2015; Hoeffding sub-Gaussian proxy $\sigma_{\mathrm{SG}} = 0.50$; conditional $\phi_{\mathrm{FP}}$ requiring $\tau \ge 0$).
 3. **Controlled Statistical Simulation Study (Section 5):** We run five seeded Monte Carlo studies (5,000–10,000 trials per cell; `paper/sim_results.json`) rigorously testing winner's-curse estimators, ratio versus direct intervals, `H1` power and AR(1) pseudoreplication, unconditional $\kappa_{\mathrm{err}}$ versus conditional $\phi_{\mathrm{FP}}$ finite-sample feasibility, and $2\times 2$ Shapley versus sequential attribution.
-4. **Preregistered Protocol & Executable Harness (Section 6 & Appendices B–C):** We release a dependency-minimal Python harness (`audit_harness.py`, `stats_and_plots.py`, `adapters.py`) with SHA-256 manifest locking, domain-matched post-cutoff evaluation rules, static `T1`/`T2`/`T4` detectors, blinded dual-annotator CSV export, and 11/11 passing unit tests.
+4. **Proposed Audit Protocol & Executable Harness (Section 6 & Appendices B–C):** We release a dependency-minimal Python harness (`audit_harness.py`, `stats_and_plots.py`, `adapters.py`) with SHA-256 manifest locking, domain-matched post-cutoff evaluation rules, static `T1`/`T2`/`T4` detectors, blinded dual-annotator CSV export, and 11/11 passing unit tests.
 
 ### 1.3 Explicit Epistemic Scope Table
 
@@ -405,7 +405,7 @@ At $p_{\mathrm{inv,comp}} = +12\text{ pp}$, sequential ordering completely rever
 
 ---
 
-## 6. Preregistered Audit Protocol and Executable Harness
+## 6. Proposed Audit Protocol and Executable Harness
 
 ### 6.1 Prioritized Affordable Targets (`Tier-A`) vs. Grant-Scale Systems (`Tier-B`)
 
@@ -477,7 +477,7 @@ The complete Python harness, Monte Carlo simulation suite, verified bibliography
 | [`paper/build_docx_v4.py`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/paper/build_docx_v4.py) | Native Word OMML compiler with StarMath-safe single-cell `<m:eqArr>`, unbroken-word column floors, & optional LibreOffice PDF check | Verified (`0` leaks) |
 | [`.github/workflows/ci.yml`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/.github/workflows/ci.yml), [`pyproject.toml`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/pyproject.toml), [`CHANGELOG_v2_to_v4.md`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/CHANGELOG_v2_to_v4.md), [`CITATION.cff`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/CITATION.cff), [`LICENSE`](https://github.com/Knnivedh/rsi-fresh-eval-audit/blob/main/LICENSE) | GitHub Actions CI (Python 3.10–3.12), package/pytest config, changelog, citation metadata, and MIT license | Published on `main` |
 
-**Preregistration hygiene.** Because OSF registration `7mxz4` originally recorded an earlier 9-system plan (including hypotheses subsequently retired in v3–v4.1), any live execution of the narrowed `Tier-A` protocol must append a **dated deviation log** explicitly cross-referencing Section 7.6 before inspecting any $D_{\mathrm{post}}$ outcomes.
+**Registration hygiene.** The OSF `7mxz4` registration attempt failed to archive, so no timestamped preregistration exists for any version of this protocol. Before any live confirmatory execution of the narrowed `Tier-A` protocol, file a **fresh timestamped registration** of the final protocol (explicitly cross-referencing Section 7.6) before inspecting any $D_{\mathrm{post}}$ outcomes.
 
 **Quickstart invocation:**
 
@@ -569,7 +569,7 @@ Large language model assistance was used during literature-verification triage, 
 
 As recursive self-improvement transitions from isolated demos to multi-round agentic pipelines, evaluation credibility depends less on headline percentage jumps than on how much gain survives fresh randomness, post-cutoff tasks, shortcut removal, and compute matching. Late-2026 literature shows individually large failure modes across every one of those channels—selection collapse, post-cutoff reversal, verification-token dominance, persistent poisoning, and fragile LLM-based auditing—yet independent researchers still lacked a unified, open-source, statistically hardened audit tool.
 
-This paper delivers the methodological and software foundation to close that gap cleanly: an unpooled synthesis of 47 verified primary sources (quarantining unverified secondary blog claims), an order-aware five-channel identity backed by exact Fieller sets and symmetric $2\times 2$ Shapley attribution, five reproducible Monte Carlo simulations pinpointing exact failure regimes of legacy heuristics, and a unit-tested frozen-checkpoint harness targeting affordable open artifacts (`RRSI`, `AFlow`, `Gödel Agent`). The single highest-leverage next step is **not** further theoretical polishing, but executing this exact preregistered pipeline end-to-end on real frozen checkpoints with blinded dual human annotation—turning the ruler shipped here into a reproducible public empirical record.
+This paper delivers the methodological and software foundation to close that gap cleanly: an unpooled synthesis of 47 verified primary sources (quarantining unverified secondary blog claims), an order-aware five-channel identity backed by exact Fieller sets and symmetric $2\times 2$ Shapley attribution, five reproducible Monte Carlo simulations pinpointing exact failure regimes of legacy heuristics, and a unit-tested frozen-checkpoint harness targeting affordable open artifacts (`RRSI`, `AFlow`, `Gödel Agent`). The single highest-leverage next step is **not** further theoretical polishing, but executing this exact proposed pipeline (after fresh timestamped registration) end-to-end on real frozen checkpoints with blinded dual human annotation—turning the ruler shipped here into a reproducible public empirical record.
 
 ---
 
